@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>YModbus.Sample.RtuClient</AssemblyName>
+    <RootNamespace>YModbus.Sample.RtuClient</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\YModbus\YModbus.csproj" />
+    <ProjectReference Include="..\..\src\YModbus.Serial\YModbus.Serial.csproj" />
+  </ItemGroup>
+
+</Project>

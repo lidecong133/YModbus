@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <AssemblyName>YModbus.Serial</AssemblyName>
+    <RootNamespace>YModbus.Serial</RootNamespace>
+    <PackageId>YModbus.Serial</PackageId>
+    <Title>YModbus.Serial</Title>
+    <Authors>Jinan Yande Automation; YModbus Maintainers</Authors>
+    <Description>SerialPort adapter package for YModbus.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YModbus\YModbus.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="9.0.2" />
+  </ItemGroup>
+
+</Project>

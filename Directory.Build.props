@@ -1,0 +1,29 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Company>Jinan Yande Automation</Company>
+    <Authors>Jinan Yande Automation; YModbus Maintainers</Authors>
+    <Product>YModbus</Product>
+    <Copyright>Copyright (c) 2026 Jinan Yande Automation</Copyright>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageProjectUrl Condition="'$(YModbusPackageProjectUrl)' != ''">$(YModbusPackageProjectUrl)</PackageProjectUrl>
+    <RepositoryUrl Condition="'$(YModbusRepositoryUrl)' != ''">$(YModbusRepositoryUrl)</RepositoryUrl>
+    <PackageTags>modbus;modbus-tcp;modbus-rtu;modbus-ascii;industrial-automation</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

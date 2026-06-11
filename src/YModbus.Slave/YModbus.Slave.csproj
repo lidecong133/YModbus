@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <AssemblyName>YModbus.Slave</AssemblyName>
+    <RootNamespace>YModbus.Slave</RootNamespace>
+    <PackageId>YModbus.Slave</PackageId>
+    <Title>YModbus.Slave</Title>
+    <Authors>Jinan Yande Automation; YModbus Maintainers</Authors>
+    <Description>Modbus slave/server library for .NET.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YModbus\YModbus.csproj" />
+  </ItemGroup>
+
+</Project>
