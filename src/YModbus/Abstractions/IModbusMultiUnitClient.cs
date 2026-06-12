@@ -3,9 +3,9 @@ using YModbus.Protocol;
 namespace YModbus.Abstractions;
 
 /// <summary>
-/// Defines high-level Modbus master operations that accept the target unit id per call.
+/// Defines high-level Modbus multi-unit client operations that accept the target unit id per call.
 /// </summary>
-public interface IModbusMasterClient : IAsyncDisposable
+public interface IModbusMultiUnitClient : IAsyncDisposable
 {
     /// <summary>
     /// Reads coil values from function code 01.

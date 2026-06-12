@@ -31,7 +31,7 @@ public static class Program
     }
 
     /// <summary>
-    ///     Simple Modbus serial ASCII master read holding registers example.
+    ///     Simple Modbus serial ASCII client read holding registers example.
     /// </summary>
     public static async Task ModbusSerialAsciiMasterReadHoldingRegistersAsync(
         string portName,

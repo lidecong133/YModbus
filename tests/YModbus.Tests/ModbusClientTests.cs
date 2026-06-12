@@ -207,10 +207,10 @@ public sealed class ModbusClientTests
             Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, request.FunctionCode);
             return ModbusResponse.Success(request.UnitId, request.FunctionCode, [0x02, 0x00, request.UnitId]);
         });
-        await using ModbusMasterClient master = new(transport);
+        await using ModbusMultiUnitClient multiUnitClient = new(transport);
 
-        ushort[] first = await master.ReadHoldingRegistersAsync(1, 0, 1);
-        ushort[] second = await master.ReadHoldingRegistersAsync(7, 0, 1);
+        ushort[] first = await multiUnitClient.ReadHoldingRegistersAsync(1, 0, 1);
+        ushort[] second = await multiUnitClient.ReadHoldingRegistersAsync(7, 0, 1);
 
         Assert.Equal([1, 7], unitIds);
         Assert.Equal([1], first);
@@ -227,9 +227,9 @@ public sealed class ModbusClientTests
             Assert.Equal(new byte[] { 0x01 }, request.Payload);
             return ModbusResponse.SuccessCustom(request.UnitId, request.FunctionCodeValue, [0x02]);
         });
-        await using ModbusMasterClient master = new(transport);
+        await using ModbusMultiUnitClient multiUnitClient = new(transport);
 
-        ModbusResponse response = await master.ExecuteCustomAsync(6, 0x45, new byte[] { 0x01 });
+        ModbusResponse response = await multiUnitClient.ExecuteCustomAsync(6, 0x45, new byte[] { 0x01 });
 
         Assert.Equal(0x45, response.FunctionCodeValue);
         Assert.Equal([0x02], response.Payload);

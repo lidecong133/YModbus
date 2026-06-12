@@ -49,7 +49,7 @@ The slave library supports both single-slave serial servers and multi-slave seri
 YModbus exposes two client shapes:
 
 - `ModbusClient` targets one configured identifier: TCP Unit ID for TCP, Slave ID for RTU/ASCII.
-- `ModbusMasterClient` accepts the target identifier per call and is intended for multi-slave polling over one transport connection.
+- `ModbusMultiUnitClient` accepts the target identifier per call and is intended for multi-slave polling over one transport connection.
 
 Naming rule:
 
@@ -68,7 +68,7 @@ The `InBlocksAsync` extension methods are application-level helpers for large ra
 - `WriteCoilsInBlocksAsync(...)`
 - `WriteHoldingRegistersInBlocksAsync(...)`
 
-Both `IModbusClient` and `IModbusMasterClient` are supported. The default block sizes match the relevant Modbus protocol limits.
+Both `IModbusClient` and `IModbusMultiUnitClient` are supported. The default block sizes match the relevant Modbus protocol limits.
 
 ## Register Conversion
 

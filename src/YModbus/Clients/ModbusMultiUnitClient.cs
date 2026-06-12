@@ -4,22 +4,22 @@ using YModbus.Protocol;
 namespace YModbus.Clients;
 
 /// <summary>
-/// Provides high-level asynchronous Modbus master operations with the target unit id supplied per call.
+/// Provides high-level asynchronous Modbus multi-unit client operations with the target unit id supplied per call.
 /// </summary>
 /// <remarks>
 /// Use this facade when one transport connection is shared across requests to multiple Modbus unit ids.
 /// </remarks>
-public sealed class ModbusMasterClient : IModbusMasterClient
+public sealed class ModbusMultiUnitClient : IModbusMultiUnitClient
 {
     private readonly IModbusTransport _transport;
     private bool _disposed;
 
     /// <summary>
-    /// Initializes a new multi-unit master client over the supplied transport.
+    /// Initializes a new multi-unit client over the supplied transport.
     /// </summary>
     /// <param name="transport">The transport that exchanges encoded Modbus frames.</param>
     /// <exception cref="ArgumentNullException"><paramref name="transport"/> is <see langword="null"/>.</exception>
-    public ModbusMasterClient(IModbusTransport transport)
+    public ModbusMultiUnitClient(IModbusTransport transport)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
     }

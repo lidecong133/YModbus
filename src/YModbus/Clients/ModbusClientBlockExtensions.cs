@@ -116,7 +116,7 @@ public static class ModbusClientBlockExtensions
     /// Reads coil values for the specified unit id in protocol-sized blocks and returns one combined result.
     /// </summary>
     public static async Task<bool[]> ReadCoilsInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         int quantity,
@@ -137,7 +137,7 @@ public static class ModbusClientBlockExtensions
     /// Reads discrete input values for the specified unit id in protocol-sized blocks and returns one combined result.
     /// </summary>
     public static async Task<bool[]> ReadDiscreteInputsInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         int quantity,
@@ -158,7 +158,7 @@ public static class ModbusClientBlockExtensions
     /// Reads holding register values for the specified unit id in protocol-sized blocks and returns one combined result.
     /// </summary>
     public static async Task<ushort[]> ReadHoldingRegistersInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         int quantity,
@@ -179,7 +179,7 @@ public static class ModbusClientBlockExtensions
     /// Reads input register values for the specified unit id in protocol-sized blocks and returns one combined result.
     /// </summary>
     public static async Task<ushort[]> ReadInputRegistersInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         int quantity,
@@ -200,7 +200,7 @@ public static class ModbusClientBlockExtensions
     /// Writes coil values for the specified unit id in protocol-sized blocks.
     /// </summary>
     public static async Task WriteCoilsInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         IReadOnlyList<bool> values,
@@ -223,7 +223,7 @@ public static class ModbusClientBlockExtensions
     /// Writes holding register values for the specified unit id in protocol-sized blocks.
     /// </summary>
     public static async Task WriteHoldingRegistersInBlocksAsync(
-        this IModbusMasterClient client,
+        this IModbusMultiUnitClient client,
         byte unitId,
         ushort startAddress,
         IReadOnlyList<ushort> values,

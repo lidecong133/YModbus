@@ -16,7 +16,7 @@ YModbus uses transport-specific names at public configuration boundaries:
 
 - TCP uses `UnitId`, matching the MBAP Unit ID field.
 - RTU and ASCII use `SlaveId`, matching the serial slave address.
-- Transport-neutral core types, such as `ModbusRequest`, `ModbusResponse`, and `IModbusMasterClient`, use `UnitId` as the common target identifier before a transport-specific frame is encoded.
+- Transport-neutral core types, such as `ModbusRequest`, `ModbusResponse`, and `IModbusMultiUnitClient`, use `UnitId` as the common target identifier before a transport-specific frame is encoded.
 
 ## Client Creation
 
@@ -37,8 +37,8 @@ Related APIs:
 | --- | --- |
 | `ModbusClientFactory.CreateTcp(...)` | Creates a TCP client over an existing connected `TcpClient`. |
 | `ModbusClientFactory.CreateTcpAsync(...)` | Connects to a TCP endpoint and creates a single-target client. |
-| `ModbusClientFactory.CreateTcpMaster(...)` | Creates a multi-target TCP master over an existing connected `TcpClient`. |
-| `ModbusClientFactory.CreateTcpMasterAsync(...)` | Connects to a TCP endpoint and creates a multi-target TCP master. |
+| `ModbusClientFactory.CreateTcpMultiUnit(...)` | Creates a multi-target TCP client over an existing connected `TcpClient`. |
+| `ModbusClientFactory.CreateTcpMultiUnitAsync(...)` | Connects to a TCP endpoint and creates a multi-target TCP client. |
 
 ### RTU Client
 
@@ -70,8 +70,8 @@ Related APIs:
 | --- | --- |
 | `ModbusSerialClientFactory.CreateRtu(slaveId, serialPort, ...)` | Creates a single-slave RTU client over an existing `SerialPort`. |
 | `ModbusSerialClientFactory.CreateAscii(slaveId, serialPort, ...)` | Creates a single-slave ASCII client over an existing `SerialPort`. |
-| `ModbusSerialClientFactory.CreateRtuMaster(serialPort, ...)` | Creates a multi-slave RTU master over one serial port. |
-| `ModbusSerialClientFactory.CreateAsciiMaster(serialPort, ...)` | Creates a multi-slave ASCII master over one serial port. |
+| `ModbusSerialClientFactory.CreateRtuMultiUnit(serialPort, ...)` | Creates a multi-slave RTU client over one serial port. |
+| `ModbusSerialClientFactory.CreateAsciiMultiUnit(serialPort, ...)` | Creates a multi-slave ASCII client over one serial port. |
 | `SerialPortChannel` | Adapts `System.IO.Ports.SerialPort` to `IModbusByteChannel`. |
 
 ## Single-Target Client API
@@ -100,24 +100,24 @@ All addresses are zero-based protocol addresses.
 
 ## Multi-Target Master API
 
-Use `IModbusMasterClient` or `ModbusMasterClient` when one connection is shared across multiple targets.
+Use `IModbusMultiUnitClient` or `ModbusMultiUnitClient` when one connection is shared across multiple targets.
 
 ```csharp
-await using ModbusMasterClient master =
-    await ModbusClientFactory.CreateTcpMasterAsync("127.0.0.1", 502);
+await using ModbusMultiUnitClient multiUnitClient =
+    await ModbusClientFactory.CreateTcpMultiUnitAsync("127.0.0.1", 502);
 
-ushort[] unit1 = await master.ReadHoldingRegistersAsync(1, 0, 10);
-ushort[] unit7 = await master.ReadHoldingRegistersAsync(7, 0, 10);
+ushort[] unit1 = await multiUnitClient.ReadHoldingRegistersAsync(1, 0, 10);
+ushort[] unit7 = await multiUnitClient.ReadHoldingRegistersAsync(7, 0, 10);
 ```
 
 For RTU/ASCII, the first argument is the Slave ID:
 
 ```csharp
-await using ModbusMasterClient master =
-    ModbusSerialClientFactory.CreateRtuMaster(port);
+await using ModbusMultiUnitClient multiUnitClient =
+    ModbusSerialClientFactory.CreateRtuMultiUnit(port);
 
-ushort[] slave1 = await master.ReadHoldingRegistersAsync(1, 0, 10);
-ushort[] slave2 = await master.ReadHoldingRegistersAsync(2, 0, 10);
+ushort[] slave1 = await multiUnitClient.ReadHoldingRegistersAsync(1, 0, 10);
+ushort[] slave2 = await multiUnitClient.ReadHoldingRegistersAsync(2, 0, 10);
 ```
 
 The multi-target method set mirrors `IModbusClient`, with the target identifier as the first parameter.
@@ -131,7 +131,7 @@ ushort[] registers = await client.ReadHoldingRegistersInBlocksAsync(0, 1000);
 await client.WriteHoldingRegistersInBlocksAsync(0, registers);
 ```
 
-Available for `IModbusClient` and `IModbusMasterClient`:
+Available for `IModbusClient` and `IModbusMultiUnitClient`:
 
 | Method | Purpose |
 | --- | --- |
@@ -387,7 +387,7 @@ server.Traffic += (_, entry) =>
 
 ## Disposal
 
-Client, master, server, and network types implement `IAsyncDisposable`. Prefer `await using`:
+Client, multi-unit client, server, and network types implement `IAsyncDisposable`. Prefer `await using`:
 
 ```csharp
 await using ModbusClient client = await ModbusClientFactory.CreateTcpAsync("127.0.0.1", 502);

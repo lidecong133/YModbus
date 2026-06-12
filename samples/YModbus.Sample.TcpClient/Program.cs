@@ -17,7 +17,7 @@ public static class Program
     }
 
     /// <summary>
-    ///     Simple Modbus TCP master read holding registers example.
+    ///     Simple Modbus TCP multi-unit client read holding registers example.
     /// </summary>
     public static async Task ModbusTcpMasterReadHoldingRegistersAsync(
         string host,

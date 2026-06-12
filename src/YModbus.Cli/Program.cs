@@ -67,7 +67,7 @@ internal static class Program
     private static async Task<object> ReadBitsAsync(
         string operation,
         CliOptions options,
-        Func<IModbusMasterClient, byte, ushort, int, int, CancellationToken, Task<bool[]>> readAsync,
+        Func<IModbusMultiUnitClient, byte, ushort, int, int, CancellationToken, Task<bool[]>> readAsync,
         int blockSize)
     {
         ushort address = options.GetAddress();
@@ -76,7 +76,7 @@ internal static class Program
         ValidateAddressRange(address, quantity);
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         bool[] values = await readAsync(client, unitId, address, quantity, blockSize, timeout.Token).ConfigureAwait(false);
 
         return ReadBitResult.Create(operation, options, unitId, address, quantity, values);
@@ -85,7 +85,7 @@ internal static class Program
     private static async Task<object> ReadRegistersAsync(
         string operation,
         CliOptions options,
-        Func<IModbusMasterClient, byte, ushort, int, int, CancellationToken, Task<ushort[]>> readAsync,
+        Func<IModbusMultiUnitClient, byte, ushort, int, int, CancellationToken, Task<ushort[]>> readAsync,
         int blockSize)
     {
         ushort address = options.GetAddress();
@@ -94,7 +94,7 @@ internal static class Program
         ValidateAddressRange(address, quantity);
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         ushort[] values = await readAsync(client, unitId, address, quantity, blockSize, timeout.Token).ConfigureAwait(false);
 
         return ReadRegisterResult.Create(operation, options, unitId, address, quantity, values);
@@ -111,7 +111,7 @@ internal static class Program
         }
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         await client.WriteSingleCoilAsync(unitId, address, value, timeout.Token).ConfigureAwait(false);
         return WritePlanResult.CreateWritten(operation, options, unitId, address, [value ? "1" : "0"]);
     }
@@ -127,7 +127,7 @@ internal static class Program
         }
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         await client.WriteSingleRegisterAsync(unitId, address, value, timeout.Token).ConfigureAwait(false);
         return WritePlanResult.CreateWritten(operation, options, unitId, address, [FormatHexWord(value)]);
     }
@@ -145,7 +145,7 @@ internal static class Program
         }
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         await client.WriteCoilsInBlocksAsync(unitId, address, values, ModbusLimits.MaxWriteCoils, timeout.Token).ConfigureAwait(false);
         return WritePlanResult.CreateWritten(operation, options, unitId, address, valueTexts);
     }
@@ -163,7 +163,7 @@ internal static class Program
         }
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         await client.WriteHoldingRegistersInBlocksAsync(unitId, address, values, ModbusLimits.MaxWriteRegisters, timeout.Token).ConfigureAwait(false);
         return WritePlanResult.CreateWritten(operation, options, unitId, address, valueTexts);
     }
@@ -194,7 +194,7 @@ internal static class Program
 
         List<ScanItemResult> results = [];
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
 
         for (int unitId = startUnitId; unitId <= endUnitId; unitId++)
         {
@@ -220,7 +220,7 @@ internal static class Program
 
         List<ScanItemResult> results = [];
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
 
         for (int address = startAddress; address <= endAddress; address++)
         {
@@ -242,7 +242,7 @@ internal static class Program
         }
 
         using CancellationTokenSource timeout = options.CreateTimeout();
-        await using ModbusMasterClient client = await CreateMasterAsync(options, timeout.Token).ConfigureAwait(false);
+        await using ModbusMultiUnitClient client = await CreateMultiUnitAsync(options, timeout.Token).ConfigureAwait(false);
         ModbusResponse response = await client.ExecuteCustomAsync(
             unitId,
             functionCode,
@@ -254,7 +254,7 @@ internal static class Program
     }
 
     private static async Task<ScanItemResult> ProbeAsync(
-        IModbusMasterClient client,
+        IModbusMultiUnitClient client,
         byte unitId,
         ModbusFunctionCode functionCode,
         ushort address,
@@ -285,25 +285,25 @@ internal static class Program
         }
     }
 
-    private static async Task<ModbusMasterClient> CreateMasterAsync(CliOptions options, CancellationToken cancellationToken)
+    private static async Task<ModbusMultiUnitClient> CreateMultiUnitAsync(CliOptions options, CancellationToken cancellationToken)
     {
         ModbusRetryOptions? retryOptions = options.CreateRetryOptions();
         return options.Transport switch
         {
-            "tcp" => await ModbusClientFactory.CreateTcpMasterAsync(
+            "tcp" => await ModbusClientFactory.CreateTcpMultiUnitAsync(
                 options.Host,
                 options.Port,
                 retryOptions,
                 options.TimeoutMilliseconds,
                 options.TimeoutMilliseconds,
                 cancellationToken).ConfigureAwait(false),
-            "rtu" => CreateSerialMaster(options, retryOptions, ascii: false),
-            "ascii" => CreateSerialMaster(options, retryOptions, ascii: true),
+            "rtu" => CreateSerialMultiUnit(options, retryOptions, ascii: false),
+            "ascii" => CreateSerialMultiUnit(options, retryOptions, ascii: true),
             _ => throw new CliException("Transport must be tcp, rtu, or ascii.")
         };
     }
 
-    private static ModbusMasterClient CreateSerialMaster(CliOptions options, ModbusRetryOptions? retryOptions, bool ascii)
+    private static ModbusMultiUnitClient CreateSerialMultiUnit(CliOptions options, ModbusRetryOptions? retryOptions, bool ascii)
     {
         SerialPort serialPort = new(options.SerialPortName, options.BaudRate, options.Parity, options.DataBits, options.StopBits)
         {
@@ -315,8 +315,8 @@ internal static class Program
         {
             serialPort.Open();
             return ascii
-                ? ModbusSerialClientFactory.CreateAsciiMaster(serialPort, retryOptions)
-                : ModbusSerialClientFactory.CreateRtuMaster(serialPort, retryOptions);
+                ? ModbusSerialClientFactory.CreateAsciiMultiUnit(serialPort, retryOptions)
+                : ModbusSerialClientFactory.CreateRtuMultiUnit(serialPort, retryOptions);
         }
         catch
         {

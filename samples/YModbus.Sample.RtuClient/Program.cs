@@ -31,7 +31,7 @@ public static class Program
     }
 
     /// <summary>
-    ///     Simple Modbus serial RTU master read holding registers example.
+    ///     Simple Modbus serial RTU client read holding registers example.
     /// </summary>
     public static async Task ModbusSerialRtuMasterReadHoldingRegistersAsync(
         string portName,
@@ -73,7 +73,7 @@ public static class Program
     }
 
     /// <summary>
-    ///     Simple Modbus serial RTU master write holding registers example.
+    ///     Simple Modbus serial RTU client write holding registers example.
     /// </summary>
     public static async Task ModbusSerialRtuMasterWriteRegistersAsync(
         string portName,

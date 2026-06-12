@@ -29,16 +29,16 @@ public static class ModbusClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit master client over an existing transport.
+    /// Creates a multi-unit client over an existing transport.
     /// </summary>
     /// <param name="transport">The transport used to encode and exchange Modbus frames.</param>
     /// <param name="retryOptions">Optional retry behavior. Pass <see langword="null"/> to send each request once.</param>
-    /// <returns>A Modbus master client that owns the supplied transport.</returns>
+    /// <returns>A Modbus multi-unit client that owns the supplied transport.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="transport"/> is <see langword="null"/>.</exception>
-    public static ModbusMasterClient CreateMaster(IModbusTransport transport, ModbusRetryOptions? retryOptions = null)
+    public static ModbusMultiUnitClient CreateMultiUnit(IModbusTransport transport, ModbusRetryOptions? retryOptions = null)
     {
         global::YModbus.ThrowHelper.ThrowIfNull(transport, nameof(transport));
-        return new ModbusMasterClient(ApplyRetry(transport, retryOptions));
+        return new ModbusMultiUnitClient(ApplyRetry(transport, retryOptions));
     }
 
     /// <summary>
@@ -57,17 +57,17 @@ public static class ModbusClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit master client over an existing connected TCP client.
+    /// Creates a multi-unit client over an existing connected TCP client.
     /// </summary>
     /// <param name="tcpClient">A connected TCP client.</param>
     /// <param name="retryOptions">Optional retry behavior. Pass <see langword="null"/> to send each request once.</param>
-    /// <param name="leaveOpen">Whether disposing the created master should leave <paramref name="tcpClient"/> open.</param>
-    /// <returns>A Modbus TCP master using the supplied TCP connection.</returns>
+    /// <param name="leaveOpen">Whether disposing the created multi-unit client should leave <paramref name="tcpClient"/> open.</param>
+    /// <returns>A Modbus TCP multi-unit client using the supplied TCP connection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="tcpClient"/> is <see langword="null"/>.</exception>
-    public static ModbusMasterClient CreateTcpMaster(TcpClient tcpClient, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
+    public static ModbusMultiUnitClient CreateTcpMultiUnit(TcpClient tcpClient, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
     {
         global::YModbus.ThrowHelper.ThrowIfNull(tcpClient, nameof(tcpClient));
-        return CreateMaster(new ModbusTcpTransport(new TcpClientChannel(tcpClient, leaveOpen)), retryOptions);
+        return CreateMultiUnit(new ModbusTcpTransport(new TcpClientChannel(tcpClient, leaveOpen)), retryOptions);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public static class ModbusClientFactory
     }
 
     /// <summary>
-    /// Connects to a Modbus TCP endpoint and creates a multi-unit master client.
+    /// Connects to a Modbus TCP endpoint and creates a multi-unit client.
     /// </summary>
     /// <param name="host">The DNS name or IP address of the Modbus TCP endpoint.</param>
     /// <param name="port">The TCP port used by the Modbus TCP endpoint.</param>
@@ -141,10 +141,10 @@ public static class ModbusClientFactory
     /// <param name="readTimeoutMilliseconds">Optional socket receive timeout in milliseconds.</param>
     /// <param name="writeTimeoutMilliseconds">Optional socket send timeout in milliseconds.</param>
     /// <param name="cancellationToken">A token used to cancel the connection attempt.</param>
-    /// <returns>A connected Modbus TCP master client.</returns>
+    /// <returns>A connected Modbus TCP multi-unit client.</returns>
     /// <exception cref="ArgumentException"><paramref name="host"/> is empty or whitespace.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="port"/> is outside the TCP port range.</exception>
-    public static async Task<ModbusMasterClient> CreateTcpMasterAsync(
+    public static async Task<ModbusMultiUnitClient> CreateTcpMultiUnitAsync(
         string host,
         int port,
         ModbusRetryOptions? retryOptions = null,
@@ -183,7 +183,7 @@ public static class ModbusClientFactory
                 tcpClient.SendTimeout = writeTimeoutMilliseconds.Value;
             }
 
-            return CreateTcpMaster(tcpClient, retryOptions);
+            return CreateTcpMultiUnit(tcpClient, retryOptions);
         }
         catch
         {
@@ -207,16 +207,16 @@ public static class ModbusClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit RTU master client over an existing byte channel.
+    /// Creates a multi-unit RTU client over an existing byte channel.
     /// </summary>
     /// <param name="channel">The byte channel that carries binary RTU frames.</param>
     /// <param name="retryOptions">Optional retry behavior. Pass <see langword="null"/> to send each request once.</param>
-    /// <returns>A Modbus RTU master client that owns the supplied channel.</returns>
+    /// <returns>A Modbus RTU multi-unit client that owns the supplied channel.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="channel"/> is <see langword="null"/>.</exception>
-    public static ModbusMasterClient CreateRtuMaster(IModbusByteChannel channel, ModbusRetryOptions? retryOptions = null)
+    public static ModbusMultiUnitClient CreateRtuMultiUnit(IModbusByteChannel channel, ModbusRetryOptions? retryOptions = null)
     {
         global::YModbus.ThrowHelper.ThrowIfNull(channel, nameof(channel));
-        return CreateMaster(new ModbusRtuTransport(channel), retryOptions);
+        return CreateMultiUnit(new ModbusRtuTransport(channel), retryOptions);
     }
 
     /// <summary>
@@ -234,16 +234,16 @@ public static class ModbusClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit ASCII master client over an existing byte channel.
+    /// Creates a multi-unit ASCII client over an existing byte channel.
     /// </summary>
     /// <param name="channel">The byte channel that carries Modbus ASCII frames.</param>
     /// <param name="retryOptions">Optional retry behavior. Pass <see langword="null"/> to send each request once.</param>
-    /// <returns>A Modbus ASCII master client that owns the supplied channel.</returns>
+    /// <returns>A Modbus ASCII multi-unit client that owns the supplied channel.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="channel"/> is <see langword="null"/>.</exception>
-    public static ModbusMasterClient CreateAsciiMaster(IModbusByteChannel channel, ModbusRetryOptions? retryOptions = null)
+    public static ModbusMultiUnitClient CreateAsciiMultiUnit(IModbusByteChannel channel, ModbusRetryOptions? retryOptions = null)
     {
         global::YModbus.ThrowHelper.ThrowIfNull(channel, nameof(channel));
-        return CreateMaster(new ModbusAsciiTransport(channel), retryOptions);
+        return CreateMultiUnit(new ModbusAsciiTransport(channel), retryOptions);
     }
 
     private static IModbusTransport ApplyRetry(IModbusTransport transport, ModbusRetryOptions? retryOptions)

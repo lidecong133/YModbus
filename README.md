@@ -6,7 +6,7 @@ This repository contains only the open-source core libraries, tests, samples, an
 
 ## Projects
 
-- `src/YModbus` - protocol abstractions, Modbus client and multi-unit master logic, TCP transport, diagnostics, request/response models, custom function requests, block read/write helpers, and register conversion helpers.
+- `src/YModbus` - protocol abstractions, Modbus client and multi-unit client logic, TCP transport, diagnostics, request/response models, custom function requests, block read/write helpers, and register conversion helpers.
 - `src/YModbus.Serial` - serial byte-channel adapter support for RTU and ASCII transports.
 - `src/YModbus.Slave` - Modbus slave/server data store, request-processing components, and TCP/RTU/ASCII slave network hosts.
 - `src/YModbus.Cli` - JSON-first command-line tool for scripts and AI agents.
@@ -85,18 +85,18 @@ See [CLI guide](docs/cli.md) for command details.
 
 ## Custom Function Codes
 
-Use `ModbusClient.ExecuteCustomAsync(...)` when a single-target client needs to send a vendor-specific function code. Use `ModbusMasterClient.ExecuteCustomAsync(...)` when the target identifier changes per request.
+Use `ModbusClient.ExecuteCustomAsync(...)` when a single-target client needs to send a vendor-specific function code. Use `ModbusMultiUnitClient.ExecuteCustomAsync(...)` when the target identifier changes per request.
 
 For slave/server scenarios, register one or more `IModbusCustomFunctionHandler` instances in the slave options. Built-in function codes remain owned by YModbus and cannot be replaced by custom handlers.
 
 ## Multi-Unit Master API
 
-`ModbusMasterClient` is a facade for polling multiple targets over one transport connection. For TCP this identifier is the MBAP Unit ID; for RTU/ASCII it is the Slave ID.
+`ModbusMultiUnitClient` is a facade for polling multiple targets over one transport connection. For TCP this identifier is the MBAP Unit ID; for RTU/ASCII it is the Slave ID.
 
 ```csharp
-await using ModbusMasterClient master = await ModbusClientFactory.CreateTcpMasterAsync("127.0.0.1", 502);
-ushort[] unit1 = await master.ReadHoldingRegistersAsync(1, 0, 10);
-ushort[] unit7 = await master.ReadHoldingRegistersAsync(7, 0, 10);
+await using ModbusMultiUnitClient multiUnitClient = await ModbusClientFactory.CreateTcpMultiUnitAsync("127.0.0.1", 502);
+ushort[] unit1 = await multiUnitClient.ReadHoldingRegistersAsync(1, 0, 10);
+ushort[] unit7 = await multiUnitClient.ReadHoldingRegistersAsync(7, 0, 10);
 ```
 
 ## Block Read/Write Helpers
@@ -107,7 +107,7 @@ Use the `InBlocksAsync` extension methods when an application needs a range larg
 ushort[] registers = await client.ReadHoldingRegistersInBlocksAsync(0, 1000);
 await client.WriteHoldingRegistersInBlocksAsync(0, registers);
 
-ushort[] unit7Registers = await master.ReadHoldingRegistersInBlocksAsync(7, 0, 1000);
+ushort[] unit7Registers = await multiUnitClient.ReadHoldingRegistersInBlocksAsync(7, 0, 1000);
 ```
 
 ## Multi-Unit Slave Networks

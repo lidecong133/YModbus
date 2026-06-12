@@ -18,11 +18,11 @@ public static class ModbusSerialClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit RTU master client over an existing serial port.
+    /// Creates a multi-unit RTU client over an existing serial port.
     /// </summary>
-    public static ModbusMasterClient CreateRtuMaster(SerialPort serialPort, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
+    public static ModbusMultiUnitClient CreateRtuMultiUnit(SerialPort serialPort, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
     {
-        return ModbusClientFactory.CreateRtuMaster(new SerialPortChannel(serialPort, leaveOpen), retryOptions);
+        return ModbusClientFactory.CreateRtuMultiUnit(new SerialPortChannel(serialPort, leaveOpen), retryOptions);
     }
 
     /// <summary>
@@ -34,10 +34,10 @@ public static class ModbusSerialClientFactory
     }
 
     /// <summary>
-    /// Creates a multi-unit ASCII master client over an existing serial port.
+    /// Creates a multi-unit ASCII client over an existing serial port.
     /// </summary>
-    public static ModbusMasterClient CreateAsciiMaster(SerialPort serialPort, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
+    public static ModbusMultiUnitClient CreateAsciiMultiUnit(SerialPort serialPort, ModbusRetryOptions? retryOptions = null, bool leaveOpen = false)
     {
-        return ModbusClientFactory.CreateAsciiMaster(new SerialPortChannel(serialPort, leaveOpen), retryOptions);
+        return ModbusClientFactory.CreateAsciiMultiUnit(new SerialPortChannel(serialPort, leaveOpen), retryOptions);
     }
 }

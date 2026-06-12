@@ -105,9 +105,9 @@ public sealed class ModbusClientBlockExtensionsTests
 
             return ModbusResponse.Success(request.UnitId, request.FunctionCode, payload);
         });
-        await using ModbusMasterClient master = new(transport);
+        await using ModbusMultiUnitClient multiUnitClient = new(transport);
 
-        ushort[] values = await master.ReadHoldingRegistersInBlocksAsync(7, 0, 3, blockSize: 2);
+        ushort[] values = await multiUnitClient.ReadHoldingRegistersInBlocksAsync(7, 0, 3, blockSize: 2);
 
         Assert.Equal([100, 101, 100], values);
         Assert.Equal([7, 7], unitIds);
