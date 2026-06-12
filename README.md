@@ -4,6 +4,17 @@ YModbus is a Modbus protocol library for .NET.
 
 This repository contains only the open-source core libraries, tests, samples, and protocol documentation. Desktop workbench applications are maintained separately and are not part of this Apache-2.0 repository.
 
+## Documentation
+
+Start from the [documentation index](docs/README.md), or jump directly to:
+
+- [API reference](docs/api-reference.md)
+- [Protocol reference](docs/protocol-reference.md)
+- [Function-code support](docs/function-code-support.md)
+- [CLI guide](docs/cli.md)
+- [Samples](samples/README.md)
+- [Article series](docs/articles)
+
 ## Projects
 
 - `src/YModbus` - protocol abstractions, Modbus client and multi-unit client logic, TCP transport, diagnostics, request/response models, custom function requests, block read/write helpers, and register conversion helpers.
@@ -89,7 +100,7 @@ Use `ModbusClient.ExecuteCustomAsync(...)` when a single-target client needs to 
 
 For slave/server scenarios, register one or more `IModbusCustomFunctionHandler` instances in the slave options. Built-in function codes remain owned by YModbus and cannot be replaced by custom handlers.
 
-## Multi-Unit Master API
+## Multi-Unit Client API
 
 `ModbusMultiUnitClient` is a facade for polling multiple targets over one transport connection. For TCP this identifier is the MBAP Unit ID; for RTU/ASCII it is the Slave ID.
 
@@ -122,15 +133,6 @@ await network.StartAsync();
 ```
 
 Use `ModbusTcpSlaveNetwork` for TCP/IP, `ModbusRtuSlaveNetwork` for RTU, and `ModbusAsciiSlaveNetwork` for ASCII.
-
-## Documentation
-
-- [API reference](docs/api-reference.md)
-- [CLI guide](docs/cli.md)
-- [Function-code support](docs/function-code-support.md)
-- [Protocol reference](docs/protocol-reference.md)
-- [Naming guidelines](docs/naming-guidelines.md)
-- [Repository boundary](docs/repository-boundary.md)
 
 ## License
 
