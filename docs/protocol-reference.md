@@ -40,8 +40,8 @@ ADU 是传输层完整报文：
 
 | 形式 | ADU 组成 | 最大长度 |
 | --- | --- | --- |
-| Modbus RTU | Slave Address + PDU + CRC16 | 256 字节 |
-| Modbus ASCII | `:` + ASCII(Address + PDU + LRC) + CRLF | 513 字符 |
+| Modbus RTU | Slave Address / Slave ID + PDU + CRC16 | 256 字节 |
+| Modbus ASCII | `:` + ASCII(Slave Address / Slave ID + PDU + LRC) + CRLF | 513 字符 |
 | Modbus TCP | MBAP Header + PDU | 260 字节 |
 
 ## 字节序
@@ -99,7 +99,7 @@ RTU ADU：
 
 ```text
 +---------+----------+------+---------+
-| Address | Function | Data | CRC16   |
+| Slave Address / Slave ID | Function | Data | CRC16   |
 | 1 byte  | 1 byte   | N    | 2 bytes |
 +---------+----------+------+---------+
 ```
@@ -114,7 +114,7 @@ RTU ADU：
 
 RTU 要点：
 
-- CRC 输入为 Address + PDU，不包含 CRC 字段本身。
+- CRC 输入为 Slave Address / Slave ID + PDU，不包含 CRC 字段本身。
 - CRC 发送低字节在前。
 - 从站收到 CRC 错误帧应丢弃。
 - 从站收到非本机单播地址应丢弃。
@@ -127,7 +127,7 @@ ASCII ADU：
 
 ```text
 +-----+-------------------------------+------+
-| ':' | ASCII(Address + PDU + LRC)    | CRLF |
+| ':' | ASCII(Slave Address / Slave ID + PDU + LRC)    | CRLF |
 +-----+-------------------------------+------+
 ```
 

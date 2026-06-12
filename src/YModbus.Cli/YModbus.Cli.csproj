@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>YModbus.Cli</AssemblyName>
+    <RootNamespace>YModbus.Cli</RootNamespace>
+    <PackageId>YModbus.Cli</PackageId>
+    <Title>YModbus.Cli</Title>
+    <Description>Command-line tools for YModbus.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YModbus\YModbus.csproj" />
+    <ProjectReference Include="..\YModbus.Serial\YModbus.Serial.csproj" />
+  </ItemGroup>
+
+</Project>

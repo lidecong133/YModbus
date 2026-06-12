@@ -158,6 +158,7 @@ Use these parameter names consistently:
 
 ```csharp
 byte unitId
+byte slaveId
 ushort address
 ushort startAddress
 ushort quantity
@@ -167,7 +168,9 @@ CancellationToken cancellationToken
 
 Rules:
 
-- Use `unitId`, not `slaveId`, `station`, or `deviceAddress`.
+- Use `unitId` for Modbus TCP MBAP Unit ID and transport-neutral core objects.
+- Use `slaveId` for Modbus RTU/ASCII slave addresses.
+- Do not use vague alternatives such as `station`, `stationNumber`, or `deviceAddress`.
 - Use `startAddress` for multi-point operations.
 - Use `address` for single-point operations.
 - Use `quantity` for protocol counts.
@@ -259,6 +262,7 @@ WriteTimeout
 RetryCount
 RetryDelay
 UnitId
+SlaveId
 ByteOrder
 WordOrder
 ```
@@ -388,7 +392,7 @@ Before adding a new public API, check:
 - Does the name say which Modbus data area it touches?
 - Does the name say whether it reads, writes, encodes, decodes, converts, or transports?
 - Is `Async` present when returning `Task` or `ValueTask`?
-- Are `unitId`, `address`, `startAddress`, and `quantity` used consistently?
+- Are `unitId` / `slaveId`, `address`, `startAddress`, and `quantity` used consistently?
 - Is the API free of names copied from third-party or legacy Modbus implementations?
 - Could a user understand the method without reading implementation code?
 

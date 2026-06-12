@@ -1,33 +1,79 @@
 using System.Globalization;
-using System.Net.Sockets;
 using YModbus.Clients;
-using YModbus.Diagnostics;
-using YModbus.Transports;
 
-string host = args.ElementAtOrDefault(0) ?? "127.0.0.1";
-int port = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 502;
-byte unitId = args.Length > 2 ? byte.Parse(args[2], CultureInfo.InvariantCulture) : (byte)1;
-ushort startAddress = args.Length > 3 ? ushort.Parse(args[3], CultureInfo.InvariantCulture) : (ushort)0;
-ushort quantity = args.Length > 4 ? ushort.Parse(args[4], CultureInfo.InvariantCulture) : (ushort)4;
+namespace YModbus.Sample.TcpClient;
 
-using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
-using TcpClient tcpClient = new();
-
-Console.WriteLine($"Connecting to {host}:{port}, unit {unitId}...");
-await tcpClient.ConnectAsync(host, port, timeout.Token);
-
-await using ModbusTcpTransport transport = new(new TcpClientChannel(tcpClient));
-transport.FrameTransferred += (_, frame) =>
+public static class Program
 {
-    string direction = frame.Direction == ModbusFrameDirection.Sent ? "TX" : "RX";
-    Console.WriteLine($"{direction} {Convert.ToHexString(frame.Frame)}");
-};
+    public static async Task Main(string[] args)
+    {
+        string host = GetStringArg(args, 0, "127.0.0.1");
+        int port = GetIntArg(args, 1, 1502);
+        byte unitId = GetByteArg(args, 2, 1);
+        ushort startAddress = GetUShortArg(args, 3, 0);
+        ushort quantity = GetUShortArg(args, 4, 4);
 
-ModbusClient client = new(unitId, transport);
-ushort[] registers = await client.ReadHoldingRegistersAsync(startAddress, quantity, timeout.Token);
+        await ModbusTcpMasterReadHoldingRegistersAsync(host, port, unitId, startAddress, quantity);
+    }
 
-Console.WriteLine($"Holding registers {startAddress}..{startAddress + quantity - 1}:");
-for (int i = 0; i < registers.Length; i++)
-{
-    Console.WriteLine($"  {startAddress + i}: {registers[i]}");
+    /// <summary>
+    ///     Simple Modbus TCP master read holding registers example.
+    /// </summary>
+    public static async Task ModbusTcpMasterReadHoldingRegistersAsync(
+        string host,
+        int port,
+        byte unitId,
+        ushort startAddress,
+        ushort quantity)
+    {
+        // Use a short timeout so the sample does not wait forever if no slave is running.
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+
+        Console.WriteLine($"Connecting to {host}:{port}, unit {unitId}...");
+
+        // Create a Modbus TCP client. The factory opens the TCP connection for us.
+        await using ModbusClient client = await ModbusClientFactory.CreateTcpAsync(
+            host,
+            port,
+            unitId,
+            cancellationToken: timeout.Token);
+
+        // Read holding registers with function code 03.
+        ushort[] registers = await client.ReadHoldingRegistersAsync(
+            startAddress,
+            quantity,
+            timeout.Token);
+
+        // Print the result in a simple address/value table.
+        PrintRegisters("Holding registers", startAddress, registers);
+    }
+
+    private static void PrintRegisters(string title, ushort startAddress, IReadOnlyList<ushort> registers)
+    {
+        Console.WriteLine($"{title} {startAddress}..{startAddress + registers.Count - 1}:");
+        for (int i = 0; i < registers.Count; i++)
+        {
+            Console.WriteLine($"  {startAddress + i}: {registers[i]}");
+        }
+    }
+
+    private static string GetStringArg(string[] args, int index, string defaultValue)
+    {
+        return args.ElementAtOrDefault(index) ?? defaultValue;
+    }
+
+    private static int GetIntArg(string[] args, int index, int defaultValue)
+    {
+        return args.Length > index ? int.Parse(args[index], CultureInfo.InvariantCulture) : defaultValue;
+    }
+
+    private static byte GetByteArg(string[] args, int index, byte defaultValue)
+    {
+        return args.Length > index ? byte.Parse(args[index], CultureInfo.InvariantCulture) : defaultValue;
+    }
+
+    private static ushort GetUShortArg(string[] args, int index, ushort defaultValue)
+    {
+        return args.Length > index ? ushort.Parse(args[index], CultureInfo.InvariantCulture) : defaultValue;
+    }
 }
