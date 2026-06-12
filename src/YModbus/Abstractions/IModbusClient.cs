@@ -142,4 +142,19 @@ public interface IModbusClient : IAsyncDisposable
         ModbusDeviceIdentificationReadCode readCode = ModbusDeviceIdentificationReadCode.Basic,
         byte objectId = 0,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executes a custom or vendor-specific function code for this client's configured unit id.
+    /// </summary>
+    /// <param name="functionCode">The raw Modbus function code in range 1..127.</param>
+    /// <param name="payload">The function-specific request payload, excluding the function code and unit id.</param>
+    /// <param name="rtuResponseReadStrategy">Optional RTU response length information for custom function codes.</param>
+    /// <param name="cancellationToken">A token used to cancel the asynchronous operation.</param>
+    /// <returns>The successful response returned by the remote unit.</returns>
+    /// <exception cref="ModbusProtocolException">The remote unit returns a Modbus exception response or a malformed response.</exception>
+    Task<ModbusResponse> ExecuteCustomAsync(
+        byte functionCode,
+        ReadOnlyMemory<byte> payload = default,
+        ModbusRtuResponseReadStrategy? rtuResponseReadStrategy = null,
+        CancellationToken cancellationToken = default);
 }

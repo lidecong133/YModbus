@@ -21,10 +21,21 @@ public sealed class ModbusProtocolException : Exception
     /// <param name="functionCode">The function code associated with the response.</param>
     /// <param name="exceptionCode">The Modbus exception code returned by the remote unit.</param>
     public ModbusProtocolException(byte unitId, ModbusFunctionCode functionCode, ModbusExceptionCode exceptionCode)
+        : this(unitId, (byte)functionCode, exceptionCode)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a protocol exception from a decoded Modbus exception response.
+    /// </summary>
+    /// <param name="unitId">The unit id that returned the exception response.</param>
+    /// <param name="functionCode">The raw function code associated with the response.</param>
+    /// <param name="exceptionCode">The Modbus exception code returned by the remote unit.</param>
+    public ModbusProtocolException(byte unitId, byte functionCode, ModbusExceptionCode exceptionCode)
         : base($"Modbus exception response: unit={unitId}, function={functionCode}, exception={exceptionCode}.")
     {
         UnitId = unitId;
-        FunctionCode = functionCode;
+        FunctionCodeValue = functionCode;
         ExceptionCode = exceptionCode;
     }
 
@@ -36,7 +47,12 @@ public sealed class ModbusProtocolException : Exception
     /// <summary>
     /// Gets the function code associated with the Modbus exception response, when available.
     /// </summary>
-    public ModbusFunctionCode? FunctionCode { get; }
+    public ModbusFunctionCode? FunctionCode => FunctionCodeValue.HasValue ? (ModbusFunctionCode)FunctionCodeValue.Value : null;
+
+    /// <summary>
+    /// Gets the raw function code associated with the Modbus exception response, when available.
+    /// </summary>
+    public byte? FunctionCodeValue { get; }
 
     /// <summary>
     /// Gets the Modbus exception code returned by the remote unit, when available.

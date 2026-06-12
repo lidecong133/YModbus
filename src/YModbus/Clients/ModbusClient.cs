@@ -13,6 +13,7 @@ namespace YModbus.Clients;
 public sealed class ModbusClient : IModbusClient
 {
     private readonly IModbusTransport _transport;
+    private readonly bool _leaveTransportOpen;
 
     /// <summary>
     /// Initializes a new client for one Modbus unit id over the supplied transport.
@@ -22,10 +23,16 @@ public sealed class ModbusClient : IModbusClient
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="unitId"/> exceeds the maximum Modbus unit id.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="transport"/> is <see langword="null"/>.</exception>
     public ModbusClient(byte unitId, IModbusTransport transport)
+        : this(unitId, transport, leaveTransportOpen: false)
+    {
+    }
+
+    internal ModbusClient(byte unitId, IModbusTransport transport, bool leaveTransportOpen)
     {
         ModbusGuard.ValidateUnitId(unitId);
         UnitId = unitId;
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        _leaveTransportOpen = leaveTransportOpen;
     }
 
     /// <inheritdoc />
@@ -213,8 +220,26 @@ public sealed class ModbusClient : IModbusClient
     }
 
     /// <inheritdoc />
+    public async Task<ModbusResponse> ExecuteCustomAsync(
+        byte functionCode,
+        ReadOnlyMemory<byte> payload = default,
+        ModbusRtuResponseReadStrategy? rtuResponseReadStrategy = null,
+        CancellationToken cancellationToken = default)
+    {
+        ModbusRequest request = ModbusRequest.CreateCustom(UnitId, functionCode, payload.Span, rtuResponseReadStrategy);
+        ModbusResponse response = await _transport.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        response.ThrowIfException();
+        return response;
+    }
+
+    /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
+        if (_leaveTransportOpen)
+        {
+            return default;
+        }
+
         return _transport.DisposeAsync();
     }
 }

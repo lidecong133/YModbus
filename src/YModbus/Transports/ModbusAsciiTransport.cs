@@ -79,7 +79,7 @@ public sealed class ModbusAsciiTransport : IModbusTransport
 
         byte functionByte = binaryFrame[1];
         bool isException = (functionByte & 0x80) != 0;
-        ModbusFunctionCode responseFunction = (ModbusFunctionCode)(isException ? functionByte - 0x80 : functionByte);
+        byte responseFunction = (byte)(isException ? functionByte - 0x80 : functionByte);
         ReadOnlySpan<byte> payload = binaryFrame.AsSpan(2, binaryFrame.Length - 3);
 
         if (isException)
@@ -89,10 +89,10 @@ public sealed class ModbusAsciiTransport : IModbusTransport
                 throw new ModbusProtocolException("ASCII exception response must contain exactly one exception code.");
             }
 
-            return ModbusResponse.Exception(request.UnitId, responseFunction, (ModbusExceptionCode)payload[0]);
+            return ModbusResponse.ExceptionCustom(request.UnitId, responseFunction, (ModbusExceptionCode)payload[0]);
         }
 
-        return ModbusResponse.Success(request.UnitId, responseFunction, payload);
+        return ModbusResponse.SuccessCustom(request.UnitId, responseFunction, payload);
     }
 
     private async ValueTask<byte[]> ReadAsciiFrameAsync(CancellationToken cancellationToken)
@@ -144,12 +144,12 @@ public sealed class ModbusAsciiTransport : IModbusTransport
     {
         if (binaryFrame[0] != request.UnitId)
         {
-            throw new ModbusProtocolException("ASCII response unit id does not match the request.");
+            throw new ModbusProtocolException("ASCII response slave id does not match the request.");
         }
 
         byte functionByte = binaryFrame[1];
         byte responseFunction = (byte)((functionByte & 0x80) != 0 ? functionByte - 0x80 : functionByte);
-        if (responseFunction != (byte)request.FunctionCode)
+        if (responseFunction != request.FunctionCodeValue)
         {
             throw new ModbusProtocolException("ASCII response function code does not match the request.");
         }

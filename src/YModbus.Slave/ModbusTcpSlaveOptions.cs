@@ -26,4 +26,8 @@ public sealed class ModbusTcpSlaveOptions : IModbusSlaveOptions
     public ModbusDeviceIdentification DeviceIdentification { get; set; } = new();
 
     public ModbusReportServerId ReportServerId { get; set; } = new();
+
+    public IList<IModbusCustomFunctionHandler> CustomFunctionHandlers { get; } = new List<IModbusCustomFunctionHandler>();
+
+    IReadOnlyList<IModbusCustomFunctionHandler> IModbusSlaveOptions.CustomFunctionHandlers => (IReadOnlyList<IModbusCustomFunctionHandler>)CustomFunctionHandlers;
 }

@@ -94,8 +94,8 @@ public sealed class ModbusTcpTransport : IModbusTransport
 
         byte functionByte = pdu[0];
         bool isException = (functionByte & 0x80) != 0;
-        ModbusFunctionCode responseFunction = (ModbusFunctionCode)(isException ? functionByte - 0x80 : functionByte);
-        if (responseFunction != request.FunctionCode)
+        byte responseFunction = (byte)(isException ? functionByte - 0x80 : functionByte);
+        if (responseFunction != request.FunctionCodeValue)
         {
             throw new ModbusProtocolException("TCP response function code does not match the request.");
         }
@@ -107,10 +107,10 @@ public sealed class ModbusTcpTransport : IModbusTransport
                 throw new ModbusProtocolException("Exception response must contain exactly one exception code.");
             }
 
-            return ModbusResponse.Exception(header.UnitId, responseFunction, (ModbusExceptionCode)pdu[1]);
+            return ModbusResponse.ExceptionCustom(header.UnitId, responseFunction, (ModbusExceptionCode)pdu[1]);
         }
 
-        return ModbusResponse.Success(header.UnitId, responseFunction, pdu.AsSpan(1));
+        return ModbusResponse.SuccessCustom(header.UnitId, responseFunction, pdu.AsSpan(1));
     }
 
     private static byte[] Combine(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)

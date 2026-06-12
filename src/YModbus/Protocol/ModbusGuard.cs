@@ -10,6 +10,14 @@ internal static class ModbusGuard
         }
     }
 
+    public static void ValidateFunctionCode(byte functionCode)
+    {
+        if (functionCode is 0 or > 0x7F)
+        {
+            throw new ArgumentOutOfRangeException(nameof(functionCode), functionCode, "Function code must be in range 1..127.");
+        }
+    }
+
     public static void ValidateQuantity(int quantity, int maxQuantity, string argumentName)
     {
         if (quantity < 1 || quantity > maxQuantity)

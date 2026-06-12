@@ -40,7 +40,7 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
 
         _serverCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _serverTask = ServeAsync(_serverCancellation.Token);
-        RaiseInformation($"RTU slave listening on byte channel, unit id {_options.UnitId}.");
+        RaiseInformation($"RTU slave listening on byte channel, slave id {_options.SlaveId}.");
         return Task.CompletedTask;
     }
 
@@ -103,14 +103,14 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
                     continue;
                 }
 
-                byte unitId = requestFrame[0];
+                byte slaveId = requestFrame[0];
                 byte[] pdu = requestFrame.AsSpan(1, requestFrame.Length - 3).ToArray();
                 RaiseTraffic(ModbusTrafficDirection.Received, requestFrame, "Request");
-                _requestProcessor.RecordRequestMessage(unitId);
+                _requestProcessor.RecordRequestMessage(slaveId);
 
-                if (!_options.IgnoreUnitId && unitId != _options.UnitId && unitId != ModbusLimits.BroadcastUnitId)
+                if (!_options.IgnoreSlaveId && slaveId != _options.SlaveId && slaveId != ModbusLimits.BroadcastSlaveId)
                 {
-                    RaiseInformation($"RTU request ignored for unit id {unitId}.");
+                    RaiseInformation($"RTU request ignored for slave id {slaveId}.");
                     continue;
                 }
 
@@ -119,10 +119,10 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
                     await Task.Delay(_options.ResponseDelayMilliseconds, cancellationToken).ConfigureAwait(false);
                 }
 
-                byte[] responsePdu = _requestProcessor.BuildResponse(unitId, pdu);
+                byte[] responsePdu = _requestProcessor.BuildResponse(slaveId, pdu);
                 _requestProcessor.RecordResponseCompletion(pdu, responsePdu);
 
-                if (unitId == ModbusLimits.BroadcastUnitId)
+                if (slaveId == ModbusLimits.BroadcastSlaveId)
                 {
                     RaiseInformation("Broadcast request processed without response.");
                     continue;
@@ -135,7 +135,7 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
                     continue;
                 }
 
-                byte[] responseFrame = BuildRtuFrame(unitId, responsePdu, _options.CorruptChecksum);
+                byte[] responseFrame = BuildRtuFrame(slaveId, responsePdu, _options.CorruptChecksum);
                 await _channel.WriteAsync(responseFrame, cancellationToken).ConfigureAwait(false);
                 RaiseTraffic(ModbusTrafficDirection.Sent, responseFrame, "Response");
             }
@@ -176,6 +176,17 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
             0x16 => await ReadFixedTailAsync(8, cancellationToken).ConfigureAwait(false),
             0x17 => await ReadByteCountTailAsync(9, cancellationToken).ConfigureAwait(false),
             0x2B => await ReadFixedTailAsync(5, cancellationToken).ConfigureAwait(false),
+            _ when _requestProcessor.TryGetCustomRtuRequestReadStrategy(function, out ModbusRtuRequestReadStrategy strategy) => await ReadCustomTailAsync(strategy, cancellationToken).ConfigureAwait(false),
+            _ => await ReadFixedTailAsync(2, cancellationToken).ConfigureAwait(false)
+        };
+    }
+
+    private async Task<byte[]> ReadCustomTailAsync(ModbusRtuRequestReadStrategy strategy, CancellationToken cancellationToken)
+    {
+        return strategy.Mode switch
+        {
+            ModbusRtuRequestReadMode.FixedPayloadLength => await ReadFixedTailAsync(strategy.FixedPayloadLength + 2, cancellationToken).ConfigureAwait(false),
+            ModbusRtuRequestReadMode.ByteCountPrefixedPayload => await ReadByteCountTailAsync(strategy.HeaderLengthAfterFunction, cancellationToken).ConfigureAwait(false),
             _ => await ReadFixedTailAsync(2, cancellationToken).ConfigureAwait(false)
         };
     }
@@ -224,10 +235,10 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
         }
     }
 
-    private static byte[] BuildRtuFrame(byte unitId, ReadOnlySpan<byte> pdu, bool corruptChecksum)
+    private static byte[] BuildRtuFrame(byte slaveId, ReadOnlySpan<byte> pdu, bool corruptChecksum)
     {
         byte[] frame = new byte[1 + pdu.Length + 2];
-        frame[0] = unitId;
+        frame[0] = slaveId;
         pdu.CopyTo(frame.AsSpan(1));
         ModbusChecksum.WriteCrc(frame.AsSpan(0, frame.Length - 2), frame.AsSpan(frame.Length - 2, 2));
         if (corruptChecksum)
@@ -265,9 +276,9 @@ public sealed class ModbusRtuSlaveServer : IAsyncDisposable
     {
         ThrowHelper.ThrowIfNull(options.DeviceIdentification, nameof(options.DeviceIdentification));
         ThrowHelper.ThrowIfNull(options.ReportServerId, nameof(options.ReportServerId));
-        if (options.UnitId > ModbusLimits.MaxUnitId)
+        if (options.SlaveId > ModbusLimits.MaxSlaveId)
         {
-            throw new ArgumentOutOfRangeException(nameof(options.UnitId), options.UnitId, "Unit id must be in range 0..247.");
+            throw new ArgumentOutOfRangeException(nameof(options.SlaveId), options.SlaveId, "Slave id must be in range 0..247.");
         }
 
         if (options.PointCount < 1)

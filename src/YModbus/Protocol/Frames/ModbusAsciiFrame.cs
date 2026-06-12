@@ -5,7 +5,7 @@ namespace YModbus.Protocol.Frames;
 /// </summary>
 /// <remarks>
 /// The methods in this class operate on complete frames. Encoding accepts the
-/// binary unit frame without LRC and returns an ASCII frame with ':' and CRLF
+/// binary slave-address frame without LRC and returns an ASCII frame with ':' and CRLF
 /// delimiters. Decoding performs ASCII hex conversion and leaves LRC validation
 /// to <see cref="ValidateLrc(ReadOnlySpan{byte})"/>.
 /// </remarks>
@@ -34,7 +34,7 @@ public static class ModbusAsciiFrame
     /// <summary>
     /// Encodes a binary Modbus unit frame as a complete Modbus ASCII frame.
     /// </summary>
-    /// <param name="unitFrame">The binary unit frame containing unit id and PDU bytes, excluding the LRC byte.</param>
+    /// <param name="unitFrame">The binary frame containing Slave ID and PDU bytes, excluding the LRC byte.</param>
     /// <returns>An ASCII frame containing ':', uppercase hex data, LRC, carriage return, and line feed.</returns>
     public static byte[] Encode(ReadOnlySpan<byte> unitFrame)
     {

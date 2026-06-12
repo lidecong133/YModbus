@@ -16,14 +16,28 @@ internal sealed class ModbusSlaveRequestProcessor
     private ushort _serverNegativeAcknowledgeCount;
     private ushort _serverBusyCount;
     private ushort _busCharacterOverrunCount;
+    private readonly IReadOnlyDictionary<byte, IModbusCustomFunctionHandler> _customFunctionHandlers;
 
     public ModbusSlaveRequestProcessor(IModbusSlaveOptions options, IModbusSlaveDataStore dataStore)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         DataStore = dataStore ?? throw new ArgumentNullException(nameof(dataStore));
+        _customFunctionHandlers = BuildCustomFunctionHandlers(_options.CustomFunctionHandlers);
     }
 
     public IModbusSlaveDataStore DataStore { get; }
+
+    public bool TryGetCustomRtuRequestReadStrategy(byte functionCode, out ModbusRtuRequestReadStrategy strategy)
+    {
+        if (_customFunctionHandlers.TryGetValue(functionCode, out IModbusCustomFunctionHandler? handler))
+        {
+            strategy = handler.RtuRequestReadStrategy;
+            return true;
+        }
+
+        strategy = null!;
+        return false;
+    }
 
     public byte[] BuildResponse(byte unitId, ReadOnlySpan<byte> pdu)
     {
@@ -128,7 +142,7 @@ internal sealed class ModbusSlaveRequestProcessor
                 0x16 => HandleMaskWriteRegister(function, pdu),
                 0x17 => HandleReadWriteMultipleRegisters(function, pdu),
                 0x2B => HandleReadDeviceIdentification(function, pdu),
-                _ => BuildExceptionResponse(function, ModbusExceptionCode.IllegalFunction)
+                _ => HandleCustomFunction(unitId, function, pdu)
             };
         }
         catch (ArgumentOutOfRangeException)
@@ -139,6 +153,29 @@ internal sealed class ModbusSlaveRequestProcessor
         {
             return BuildExceptionResponse(function, ModbusExceptionCode.IllegalDataValue);
         }
+        catch (InvalidOperationException)
+        {
+            return BuildExceptionResponse(function, ModbusExceptionCode.ServerDeviceFailure);
+        }
+    }
+
+    private byte[] HandleCustomFunction(byte unitId, byte function, ReadOnlySpan<byte> pdu)
+    {
+        if (!_customFunctionHandlers.TryGetValue(function, out IModbusCustomFunctionHandler? handler))
+        {
+            return BuildExceptionResponse(function, ModbusExceptionCode.IllegalFunction);
+        }
+
+        ModbusCustomFunctionRequest request = new(unitId, function, pdu.Slice(1));
+        ModbusCustomFunctionResponse response = handler.HandleRequest(request, DataStore)
+            ?? throw new InvalidOperationException("Custom function handler returned no response.");
+
+        if (response.FunctionCode != function)
+        {
+            throw new ArgumentException("Custom function response function code must match the request function code.", nameof(response));
+        }
+
+        return response.ToPdu();
     }
 
     private static byte[] HandleReadBits(byte function, ReadOnlySpan<byte> pdu, Func<ushort, ushort, bool[]> read)
@@ -669,5 +706,47 @@ internal sealed class ModbusSlaveRequestProcessor
     private static byte[] BuildExceptionResponse(byte function, ModbusExceptionCode exceptionCode)
     {
         return [(byte)(function | 0x80), (byte)exceptionCode];
+    }
+
+    private static IReadOnlyDictionary<byte, IModbusCustomFunctionHandler> BuildCustomFunctionHandlers(IReadOnlyList<IModbusCustomFunctionHandler> handlers)
+    {
+        Dictionary<byte, IModbusCustomFunctionHandler> result = new();
+        for (int i = 0; i < handlers.Count; i++)
+        {
+            IModbusCustomFunctionHandler handler = handlers[i] ?? throw new ArgumentException("Custom function handler collection cannot contain null values.", nameof(handlers));
+            ValidateCustomFunctionCode(handler.FunctionCode);
+
+            if (IsBuiltInFunctionCode(handler.FunctionCode))
+            {
+                throw new ArgumentException($"Function code 0x{handler.FunctionCode:X2} is built in and cannot be registered as a custom handler.", nameof(handlers));
+            }
+
+            if (handler.RtuRequestReadStrategy is null)
+            {
+                throw new ArgumentException($"Custom function handler 0x{handler.FunctionCode:X2} must provide an RTU request read strategy.", nameof(handlers));
+            }
+
+            if (result.ContainsKey(handler.FunctionCode))
+            {
+                throw new ArgumentException($"Custom function handler 0x{handler.FunctionCode:X2} is registered more than once.", nameof(handlers));
+            }
+
+            result.Add(handler.FunctionCode, handler);
+        }
+
+        return result;
+    }
+
+    private static void ValidateCustomFunctionCode(byte functionCode)
+    {
+        if (functionCode is 0 or > 0x7F)
+        {
+            throw new ArgumentOutOfRangeException(nameof(functionCode), functionCode, "Function code must be in range 1..127.");
+        }
+    }
+
+    private static bool IsBuiltInFunctionCode(byte functionCode)
+    {
+        return functionCode is 0x01 or 0x02 or 0x03 or 0x04 or 0x05 or 0x06 or 0x08 or 0x0B or 0x0F or 0x10 or 0x11 or 0x16 or 0x17 or 0x2B;
     }
 }

@@ -8,9 +8,18 @@ namespace YModbus.Slave;
 public sealed class ModbusSlaveDefinition : IModbusSlaveOptions
 {
     /// <summary>
-    /// Gets or sets the Modbus unit id for this slave.
+    /// Gets or sets the Modbus TCP Unit ID for this slave.
     /// </summary>
     public byte UnitId { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the Modbus RTU/ASCII Slave ID for this slave.
+    /// </summary>
+    public byte SlaveId
+    {
+        get => UnitId;
+        set => UnitId = value;
+    }
 
     /// <summary>
     /// Gets or sets the default point count used when no data store is supplied.
@@ -42,7 +51,11 @@ public sealed class ModbusSlaveDefinition : IModbusSlaveOptions
     /// </summary>
     public ModbusReportServerId ReportServerId { get; set; } = new();
 
+    public IList<IModbusCustomFunctionHandler> CustomFunctionHandlers { get; } = new List<IModbusCustomFunctionHandler>();
+
     bool IModbusSlaveOptions.IgnoreUnitId => false;
 
     bool IModbusSlaveOptions.CorruptChecksum => false;
+
+    IReadOnlyList<IModbusCustomFunctionHandler> IModbusSlaveOptions.CustomFunctionHandlers => (IReadOnlyList<IModbusCustomFunctionHandler>)CustomFunctionHandlers;
 }

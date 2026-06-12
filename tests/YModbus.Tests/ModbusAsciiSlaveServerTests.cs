@@ -13,7 +13,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x01, 0x03, 0x00, 0x00, 0x00, 0x02]);
         MemoryByteChannel channel = new([0x00, .. requestFrame], maxReadChunkSize: 2);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
         server.DataStore.WriteHoldingRegisters(0, [0x1234, 0x5678]);
 
         await server.StartAsync();
@@ -29,7 +29,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x00, 0x06, 0x00, 0x01, 0x12, 0x34]);
         MemoryByteChannel channel = new(requestFrame);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
 
         await server.StartAsync();
         await WaitUntilAsync(() => !server.IsRunning);
@@ -45,7 +45,7 @@ public sealed class ModbusAsciiSlaveServerTests
         requestFrame[^3] = requestFrame[^3] == (byte)'0' ? (byte)'1' : (byte)'0';
         MemoryByteChannel channel = new(requestFrame);
         List<ModbusTrafficEventArgs> traffic = [];
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
         server.Traffic += (_, args) => traffic.Add(args);
 
         await server.StartAsync();
@@ -61,7 +61,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x01, 0x03, 0x00, 0x00, 0x00, 0x01]);
         MemoryByteChannel channel = new(requestFrame);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10, CorruptChecksum = true });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10, CorruptChecksum = true });
         server.DataStore.WriteHoldingRegisters(0, [0x1234]);
 
         await server.StartAsync();
@@ -95,7 +95,7 @@ public sealed class ModbusAsciiSlaveServerTests
             0xBB
         ])).ToLowerInvariant());
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 3);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
         server.DataStore.WriteHoldingRegisters(0, [0x1111, 0x2222]);
 
         await server.StartAsync();
@@ -113,7 +113,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x01, 0x08, 0x00, 0x00, 0x12, 0x34]);
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 2);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
 
         await server.StartAsync();
         await channel.WaitForWriteAsync();
@@ -128,7 +128,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x01, 0x0B]);
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 1);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
 
         await server.StartAsync();
         await channel.WaitForWriteAsync();
@@ -145,7 +145,7 @@ public sealed class ModbusAsciiSlaveServerTests
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 1);
         ModbusAsciiSlaveOptions options = new()
         {
-            UnitId = 1,
+            SlaveId = 1,
             PointCount = 10,
             ReportServerId = new ModbusReportServerId
             {
@@ -169,7 +169,7 @@ public sealed class ModbusAsciiSlaveServerTests
     {
         byte[] requestFrame = ModbusAsciiFrame.Encode([0x01, 0x16, 0x00, 0x02, 0x0F, 0x0F, 0xF0, 0x00]);
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 3);
-        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { UnitId = 1, PointCount = 10 });
+        await using ModbusAsciiSlaveServer server = new(channel, new ModbusAsciiSlaveOptions { SlaveId = 1, PointCount = 10 });
         server.DataStore.SetHoldingRegister(2, 0x00FF);
 
         await server.StartAsync();
@@ -188,7 +188,7 @@ public sealed class ModbusAsciiSlaveServerTests
         MemoryByteChannel channel = new(requestFrame, maxReadChunkSize: 2);
         ModbusAsciiSlaveOptions options = new()
         {
-            UnitId = 1,
+            SlaveId = 1,
             PointCount = 10,
             DeviceIdentification = new ModbusDeviceIdentification
             {

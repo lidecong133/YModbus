@@ -41,7 +41,7 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
 
         _serverCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _serverTask = ServeAsync(_serverCancellation.Token);
-        RaiseInformation($"ASCII slave listening on byte channel, unit id {_options.UnitId}.");
+        RaiseInformation($"ASCII slave listening on byte channel, slave id {_options.SlaveId}.");
         return Task.CompletedTask;
     }
 
@@ -116,14 +116,14 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
                     continue;
                 }
 
-                byte unitId = binaryFrame[0];
+                byte slaveId = binaryFrame[0];
                 byte[] pdu = binaryFrame.AsSpan(1, binaryFrame.Length - 2).ToArray();
                 RaiseTraffic(ModbusTrafficDirection.Received, asciiFrame, "Request");
-                _requestProcessor.RecordRequestMessage(unitId);
+                _requestProcessor.RecordRequestMessage(slaveId);
 
-                if (!_options.IgnoreUnitId && unitId != _options.UnitId && unitId != ModbusLimits.BroadcastUnitId)
+                if (!_options.IgnoreSlaveId && slaveId != _options.SlaveId && slaveId != ModbusLimits.BroadcastSlaveId)
                 {
-                    RaiseInformation($"ASCII request ignored for unit id {unitId}.");
+                    RaiseInformation($"ASCII request ignored for slave id {slaveId}.");
                     continue;
                 }
 
@@ -132,10 +132,10 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
                     await Task.Delay(_options.ResponseDelayMilliseconds, cancellationToken).ConfigureAwait(false);
                 }
 
-                byte[] responsePdu = _requestProcessor.BuildResponse(unitId, pdu);
+                byte[] responsePdu = _requestProcessor.BuildResponse(slaveId, pdu);
                 _requestProcessor.RecordResponseCompletion(pdu, responsePdu);
 
-                if (unitId == ModbusLimits.BroadcastUnitId)
+                if (slaveId == ModbusLimits.BroadcastSlaveId)
                 {
                     RaiseInformation("Broadcast request processed without response.");
                     continue;
@@ -148,7 +148,7 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
                     continue;
                 }
 
-                byte[] responseFrame = BuildAsciiFrame(unitId, responsePdu, _options.CorruptChecksum);
+                byte[] responseFrame = BuildAsciiFrame(slaveId, responsePdu, _options.CorruptChecksum);
                 await _channel.WriteAsync(responseFrame, cancellationToken).ConfigureAwait(false);
                 RaiseTraffic(ModbusTrafficDirection.Sent, responseFrame, "Response");
             }
@@ -223,10 +223,10 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
         return _readBuffer[0];
     }
 
-    private static byte[] BuildAsciiFrame(byte unitId, ReadOnlySpan<byte> pdu, bool corruptChecksum)
+    private static byte[] BuildAsciiFrame(byte slaveId, ReadOnlySpan<byte> pdu, bool corruptChecksum)
     {
         byte[] unitFrame = new byte[1 + pdu.Length + 1];
-        unitFrame[0] = unitId;
+        unitFrame[0] = slaveId;
         pdu.CopyTo(unitFrame.AsSpan(1));
         unitFrame[unitFrame.Length - 1] = ModbusChecksum.ComputeLrc(unitFrame.AsSpan(0, unitFrame.Length - 1));
         if (corruptChecksum)
@@ -283,9 +283,9 @@ public sealed class ModbusAsciiSlaveServer : IAsyncDisposable
     {
         ThrowHelper.ThrowIfNull(options.DeviceIdentification, nameof(options.DeviceIdentification));
         ThrowHelper.ThrowIfNull(options.ReportServerId, nameof(options.ReportServerId));
-        if (options.UnitId > ModbusLimits.MaxUnitId)
+        if (options.SlaveId > ModbusLimits.MaxSlaveId)
         {
-            throw new ArgumentOutOfRangeException(nameof(options.UnitId), options.UnitId, "Unit id must be in range 0..247.");
+            throw new ArgumentOutOfRangeException(nameof(options.SlaveId), options.SlaveId, "Slave id must be in range 0..247.");
         }
 
         if (options.PointCount < 1)

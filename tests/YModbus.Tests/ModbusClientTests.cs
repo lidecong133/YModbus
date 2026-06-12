@@ -177,6 +177,65 @@ public sealed class ModbusClientTests
     }
 
     [Fact]
+    public async Task ExecuteCustomAsync_BuildsCustomRequestAndReturnsResponse()
+    {
+        ModbusRtuResponseReadStrategy strategy = ModbusRtuResponseReadStrategy.FixedLength(2);
+        FakeTransport transport = new(request =>
+        {
+            Assert.Equal((byte)9, request.UnitId);
+            Assert.Equal(0x41, request.FunctionCodeValue);
+            Assert.Equal((ModbusFunctionCode)0x41, request.FunctionCode);
+            Assert.Equal(new byte[] { 0x12, 0x34 }, request.Payload);
+            Assert.Same(strategy, request.RtuResponseReadStrategy);
+            return ModbusResponse.SuccessCustom(request.UnitId, request.FunctionCodeValue, [0x56, 0x78]);
+        });
+        await using ModbusClient client = new(9, transport);
+
+        ModbusResponse response = await client.ExecuteCustomAsync(0x41, new byte[] { 0x12, 0x34 }, strategy);
+
+        Assert.Equal(0x41, response.FunctionCodeValue);
+        Assert.Equal([0x56, 0x78], response.Payload);
+    }
+
+    [Fact]
+    public async Task MasterClient_UsesRequestedUnitIdPerCall()
+    {
+        List<byte> unitIds = [];
+        FakeTransport transport = new(request =>
+        {
+            unitIds.Add(request.UnitId);
+            Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, request.FunctionCode);
+            return ModbusResponse.Success(request.UnitId, request.FunctionCode, [0x02, 0x00, request.UnitId]);
+        });
+        await using ModbusMasterClient master = new(transport);
+
+        ushort[] first = await master.ReadHoldingRegistersAsync(1, 0, 1);
+        ushort[] second = await master.ReadHoldingRegistersAsync(7, 0, 1);
+
+        Assert.Equal([1, 7], unitIds);
+        Assert.Equal([1], first);
+        Assert.Equal([7], second);
+    }
+
+    [Fact]
+    public async Task MasterClient_ExecuteCustomAsync_UsesRequestedUnitId()
+    {
+        FakeTransport transport = new(static request =>
+        {
+            Assert.Equal((byte)6, request.UnitId);
+            Assert.Equal(0x45, request.FunctionCodeValue);
+            Assert.Equal(new byte[] { 0x01 }, request.Payload);
+            return ModbusResponse.SuccessCustom(request.UnitId, request.FunctionCodeValue, [0x02]);
+        });
+        await using ModbusMasterClient master = new(transport);
+
+        ModbusResponse response = await master.ExecuteCustomAsync(6, 0x45, new byte[] { 0x01 });
+
+        Assert.Equal(0x45, response.FunctionCodeValue);
+        Assert.Equal([0x02], response.Payload);
+    }
+
+    [Fact]
     public async Task ExceptionResponse_ThrowsProtocolException()
     {
         FakeTransport transport = new(static request =>

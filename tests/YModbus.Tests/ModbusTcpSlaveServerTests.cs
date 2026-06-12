@@ -225,6 +225,29 @@ public sealed class ModbusTcpSlaveServerTests
     }
 
     [Fact]
+    public async Task Server_HandlesCustomFunction()
+    {
+        ModbusTcpSlaveOptions options = CreateLoopbackOptions();
+        options.CustomFunctionHandlers.Add(new EchoCustomFunctionHandler());
+        await using ModbusTcpSlaveServer server = new(options);
+        await server.StartAsync();
+
+        byte[] responsePdu = await SendRawRequestAsync(server, options.UnitId, 0x41, [0x12, 0x34]);
+
+        Assert.Equal([0x41, 0x34, 0x12], responsePdu);
+        Assert.Equal(0x1234, server.DataStore.GetHoldingRegister(0));
+    }
+
+    [Fact]
+    public void Server_RejectsCustomHandlerForBuiltInFunction()
+    {
+        ModbusTcpSlaveOptions options = CreateLoopbackOptions();
+        options.CustomFunctionHandlers.Add(new BuiltInFunctionHandler());
+
+        Assert.Throws<ArgumentException>(() => new ModbusTcpSlaveServer(options));
+    }
+
+    [Fact]
     public async Task Server_ReturnsForcedException_WhenConfigured()
     {
         ModbusTcpSlaveOptions options = CreateLoopbackOptions();
@@ -379,5 +402,32 @@ public sealed class ModbusTcpSlaveServerTests
         }
 
         return objects;
+    }
+
+    private sealed class EchoCustomFunctionHandler : IModbusCustomFunctionHandler
+    {
+        public byte FunctionCode => 0x41;
+
+        public ModbusRtuRequestReadStrategy RtuRequestReadStrategy { get; } = ModbusRtuRequestReadStrategy.FixedLength(2);
+
+        public ModbusCustomFunctionResponse HandleRequest(ModbusCustomFunctionRequest request, IModbusSlaveDataStore dataStore)
+        {
+            Assert.Equal(0x41, request.FunctionCode);
+            Assert.Equal(new byte[] { 0x12, 0x34 }, request.Payload);
+            dataStore.SetHoldingRegister(0, 0x1234);
+            return ModbusCustomFunctionResponse.Success(FunctionCode, [request.Payload[1], request.Payload[0]]);
+        }
+    }
+
+    private sealed class BuiltInFunctionHandler : IModbusCustomFunctionHandler
+    {
+        public byte FunctionCode => 0x03;
+
+        public ModbusRtuRequestReadStrategy RtuRequestReadStrategy { get; } = ModbusRtuRequestReadStrategy.FixedLength(4);
+
+        public ModbusCustomFunctionResponse HandleRequest(ModbusCustomFunctionRequest request, IModbusSlaveDataStore dataStore)
+        {
+            return ModbusCustomFunctionResponse.Success(FunctionCode, []);
+        }
     }
 }

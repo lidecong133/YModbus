@@ -15,4 +15,6 @@ internal interface IModbusSlaveOptions
     ModbusDeviceIdentification DeviceIdentification { get; }
 
     ModbusReportServerId ReportServerId { get; }
+
+    IReadOnlyList<IModbusCustomFunctionHandler> CustomFunctionHandlers { get; }
 }

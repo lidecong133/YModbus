@@ -170,11 +170,56 @@ public sealed class ModbusRtuTransportTests
         Assert.Equal(0, channel.ReadCount);
     }
 
+    [Fact]
+    public async Task SendAsync_DecodesCustomFixedLengthResponse()
+    {
+        byte[] responseFrame = BuildCustomFrame(1, 0x41, [0x12, 0x34]);
+        MemoryByteChannel channel = new(responseFrame);
+        await using ModbusRtuTransport transport = new(channel);
+        ModbusRequest request = ModbusRequest.CreateCustom(
+            1,
+            0x41,
+            [0x00],
+            ModbusRtuResponseReadStrategy.FixedLength(2));
+
+        ModbusResponse response = await transport.SendAsync(request);
+
+        Assert.Equal(0x41, response.FunctionCodeValue);
+        Assert.Equal([0x12, 0x34], response.Payload);
+    }
+
+    [Fact]
+    public async Task SendAsync_DecodesCustomByteCountResponse()
+    {
+        byte[] responseFrame = BuildCustomFrame(1, 0x42, [0x03, 0xAA, 0xBB, 0xCC]);
+        MemoryByteChannel channel = new(responseFrame, maxReadChunkSize: 2);
+        await using ModbusRtuTransport transport = new(channel);
+        ModbusRequest request = ModbusRequest.CreateCustom(
+            1,
+            0x42,
+            [0x00],
+            ModbusRtuResponseReadStrategy.ByteCountPrefixed());
+
+        ModbusResponse response = await transport.SendAsync(request);
+
+        Assert.Equal([0x03, 0xAA, 0xBB, 0xCC], response.Payload);
+    }
+
     private static byte[] BuildFrame(byte unitId, ModbusFunctionCode functionCode, ReadOnlySpan<byte> payload)
     {
         byte[] frame = new byte[payload.Length + 4];
         frame[0] = unitId;
         frame[1] = (byte)functionCode;
+        payload.CopyTo(frame.AsSpan(2));
+        ModbusChecksum.WriteCrc(frame.AsSpan(0, frame.Length - 2), frame.AsSpan(frame.Length - 2, 2));
+        return frame;
+    }
+
+    private static byte[] BuildCustomFrame(byte unitId, byte functionCode, ReadOnlySpan<byte> payload)
+    {
+        byte[] frame = new byte[payload.Length + 4];
+        frame[0] = unitId;
+        frame[1] = functionCode;
         payload.CopyTo(frame.AsSpan(2));
         ModbusChecksum.WriteCrc(frame.AsSpan(0, frame.Length - 2), frame.AsSpan(frame.Length - 2, 2));
         return frame;

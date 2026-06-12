@@ -42,10 +42,10 @@ public sealed class ModbusRtuTransport : IModbusTransport
             await _channel.WriteAsync(requestFrame, cancellationToken).ConfigureAwait(false);
             RaiseFrameTransferred(ModbusFrameDirection.Sent, requestFrame, "Request");
 
-            if (request.UnitId == ModbusLimits.BroadcastUnitId)
-            {
-                return ModbusResponse.Success(request.UnitId, request.FunctionCode, request.Payload);
-            }
+        if (request.UnitId == ModbusLimits.BroadcastUnitId)
+        {
+            return ModbusResponse.SuccessCustom(request.UnitId, request.FunctionCodeValue, request.Payload);
+        }
 
             return await ReadResponseAsync(request, cancellationToken).ConfigureAwait(false);
         }
@@ -91,14 +91,14 @@ public sealed class ModbusRtuTransport : IModbusTransport
             byte[] frame = Combine(prefix, tail);
             ValidateCrc(frame);
             RaiseFrameTransferred(ModbusFrameDirection.Received, frame, "Response");
-            return ModbusResponse.Exception(request.UnitId, request.FunctionCode, (ModbusExceptionCode)tail[0]);
+            return ModbusResponse.ExceptionCustom(request.UnitId, request.FunctionCodeValue, (ModbusExceptionCode)tail[0]);
         }
 
         byte[] payloadWithCrc = await ReadPayloadAndCrcAsync(request, cancellationToken).ConfigureAwait(false);
         byte[] responseFrame = Combine(prefix, payloadWithCrc);
         ValidateCrc(responseFrame);
         RaiseFrameTransferred(ModbusFrameDirection.Received, responseFrame, "Response");
-        return ModbusResponse.Success(request.UnitId, request.FunctionCode, payloadWithCrc.AsSpan(0, payloadWithCrc.Length - 2));
+        return ModbusResponse.SuccessCustom(request.UnitId, request.FunctionCodeValue, payloadWithCrc.AsSpan(0, payloadWithCrc.Length - 2));
     }
 
     private async ValueTask<byte[]> ReadPayloadAndCrcAsync(ModbusRequest request, CancellationToken cancellationToken)
@@ -125,7 +125,19 @@ public sealed class ModbusRtuTransport : IModbusTransport
 
             ModbusFunctionCode.ReadDeviceIdentification => await ReadDeviceIdentificationPayloadAsync(cancellationToken).ConfigureAwait(false),
 
-            _ => throw new ModbusProtocolException($"RTU response length is not defined for function code 0x{(byte)request.FunctionCode:X2}.")
+            _ when request.RtuResponseReadStrategy is not null => await ReadCustomPayloadAndCrcAsync(request.RtuResponseReadStrategy, cancellationToken).ConfigureAwait(false),
+
+            _ => throw new ModbusProtocolException($"RTU response length is not defined for function code 0x{request.FunctionCodeValue:X2}.")
+        };
+    }
+
+    private async ValueTask<byte[]> ReadCustomPayloadAndCrcAsync(ModbusRtuResponseReadStrategy strategy, CancellationToken cancellationToken)
+    {
+        return strategy.Mode switch
+        {
+            ModbusRtuResponseReadMode.FixedPayloadLength => await ReadFixedPayloadAsync(strategy.FixedPayloadLength, cancellationToken).ConfigureAwait(false),
+            ModbusRtuResponseReadMode.ByteCountPrefixedPayload => await ReadByteCountPayloadAsync(cancellationToken).ConfigureAwait(false),
+            _ => throw new ModbusProtocolException("Custom RTU response read strategy is not valid.")
         };
     }
 
@@ -191,12 +203,12 @@ public sealed class ModbusRtuTransport : IModbusTransport
     {
         if (prefix[0] != request.UnitId)
         {
-            throw new ModbusProtocolException("RTU response unit id does not match the request.");
+            throw new ModbusProtocolException("RTU response slave id does not match the request.");
         }
 
         byte functionByte = prefix[1];
         byte responseFunction = (byte)((functionByte & 0x80) != 0 ? functionByte - 0x80 : functionByte);
-        if (responseFunction != (byte)request.FunctionCode)
+        if (responseFunction != request.FunctionCodeValue)
         {
             throw new ModbusProtocolException("RTU response function code does not match the request.");
         }
